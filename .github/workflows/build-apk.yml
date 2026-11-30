@@ -40,9 +40,28 @@ jobs:
       - name: Restore debug keystore
         run: |
           set -e
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+          KEYSTORE_PATH="${GITHUB_WORKSPACE}/debug.keystore"
+          BASE64_PATH="${GITHUB_WORKSPACE}/debug.keystore.base64"
+          if [ ! -f "${KEYSTORE_PATH}" ]; then
+            if [ -f "${BASE64_PATH}" ] && base64 -d "${BASE64_PATH}" > "${KEYSTORE_PATH}" 2>/dev/null && keytool -list -keystore "${KEYSTORE_PATH}" -storepass android >/dev/null 2>&1; then
+              echo "Restored debug keystore from ${BASE64_PATH} to ${KEYSTORE_PATH}"
+            else
+              echo "::warning::${BASE64_PATH} was missing or invalid; generating debug keystore at ${KEYSTORE_PATH}"
+              rm -f "${KEYSTORE_PATH}"
+              keytool -genkeypair -v \
+                -keystore "${KEYSTORE_PATH}" \
+                -storetype PKCS12 \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
           fi
+          ls -la "${KEYSTORE_PATH}"
+          keytool -list -keystore "${KEYSTORE_PATH}" -storepass android >/dev/null
 
       - name: Verify google-services.json is present
         run: |
