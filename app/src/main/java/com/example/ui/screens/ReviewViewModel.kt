@@ -21,6 +21,7 @@ import com.example.data.repository.ExamRepository
 import com.example.data.repository.NoteRepository
 import com.example.data.repository.ReviewRepository
 import com.example.data.repository.ScheduleRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -291,7 +292,12 @@ class ReviewViewModel(
 
     fun generateMoreWithAi() {
         val preview = _setupPreview.value ?: return
-        if (!isAiSupported) return
+        if (!isAiSupported) {
+            _aiState.value = AiGenerationState.Error(
+                "Firebase AI Logic is not configured in this build."
+            )
+            return
+        }
         val hasMeaningfulContent = preview.notes.any {
             it.title.isNotBlank() || it.content.isNotBlank()
         }
@@ -307,34 +313,47 @@ class ReviewViewModel(
 
         _aiState.value = AiGenerationState.Loading
         viewModelScope.launch {
-            val result = aiGenerator.generateFromNoteText(
-                setTitle = preview.title,
-                noteText = combinedText
-            )
-            result.fold(
-                onSuccess = { batch ->
-                    val fc = batch.flashcards.map {
-                        EditableAiFlashcard(question = it.question.trim(), answer = it.answer.trim())
-                    }.filter { it.question.isNotEmpty() && it.answer.isNotEmpty() }
+            try {
+                val result = aiGenerator.generateFromNoteText(
+                    setTitle = preview.title,
+                    noteText = combinedText
+                )
+                result.fold(
+                    onSuccess = { batch ->
+                        val fc = batch.flashcards.map {
+                            EditableAiFlashcard(question = it.question.trim(), answer = it.answer.trim())
+                        }.filter { it.question.isNotEmpty() && it.answer.isNotEmpty() }
 
-                    val qq = batch.quizQuestions.map {
-                        EditableAiQuizQuestion(
-                            question = it.question.trim(),
-                            correctAnswer = it.correctAnswer.trim(),
-                            wrongAnswers = it.wrongAnswers.map { w -> w.trim() }.filter { w -> w.isNotEmpty() }
+                        val qq = batch.quizQuestions.map {
+                            EditableAiQuizQuestion(
+                                question = it.question.trim(),
+                                correctAnswer = it.correctAnswer.trim(),
+                                wrongAnswers = it.wrongAnswers.map { w -> w.trim() }.filter { w -> w.isNotEmpty() }
+                            )
+                        }.filter { it.question.isNotEmpty() && it.correctAnswer.isNotEmpty() }
+
+                        if (fc.isEmpty() && qq.isEmpty()) {
+                            _aiState.value = AiGenerationState.Error("No study items were generated from this note. Try adding more detail.")
+                        } else {
+                            _aiState.value = AiGenerationState.DraftReady(flashcards = fc, quizQuestions = qq)
+                        }
+                    },
+                    onFailure = { error ->
+                        _aiState.value = AiGenerationState.Error(
+                            error.message?.takeIf { it.isNotBlank() }
+                                ?: error::class.java.simpleName
                         )
-                    }.filter { it.question.isNotEmpty() && it.correctAnswer.isNotEmpty() }
-
-                    if (fc.isEmpty() && qq.isEmpty()) {
-                        _aiState.value = AiGenerationState.Error("No study items were generated from this note. Try adding more detail.")
-                    } else {
-                        _aiState.value = AiGenerationState.DraftReady(flashcards = fc, quizQuestions = qq)
                     }
-                },
-                onFailure = { error ->
-                    _aiState.value = AiGenerationState.Error(error.message ?: "Failed to generate study material.")
-                }
-            )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _aiState.value = AiGenerationState.Error(
+                    e.localizedMessage?.takeIf { it.isNotBlank() }
+                        ?: e.message?.takeIf { it.isNotBlank() }
+                        ?: e::class.java.simpleName
+                )
+            }
         }
     }
 

@@ -21,12 +21,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -39,11 +42,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
+import com.example.ai.AppCheckDebugState
 import com.example.data.local.ExamWithSubject
 import com.example.data.local.NoteWithSubject
 import com.example.data.local.ReviewMode
@@ -250,7 +259,10 @@ fun ReviewLaunchSheet(
     ) {
         if (preview != null) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
@@ -382,6 +394,7 @@ fun ReviewLaunchSheet(
                             .background(Color(0xFFE5484D).copy(alpha = 0.14f), GlassShapes.TileSmall)
                             .border(0.75.dp, Color(0xFFE5484D).copy(alpha = 0.45f), GlassShapes.TileSmall)
                             .padding(12.dp)
+                            .testTag("review_ai_error_text")
                     ) {
                         Text(
                             text = aiState.message,
@@ -389,6 +402,10 @@ fun ReviewLaunchSheet(
                             color = if (theme.dark) Color(0xFFFF8A8E) else Color(0xFFC62828)
                         )
                     }
+                }
+
+                if (BuildConfig.DEBUG) {
+                    AppCheckDebugTokenCard()
                 }
 
                 if (isAiSupported && preview.notes.isNotEmpty()) {
@@ -716,5 +733,82 @@ private fun ReviewPickerRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+internal fun AppCheckDebugTokenCard(
+    modifier: Modifier = Modifier
+) {
+    if (!BuildConfig.DEBUG) return
+    val debugToken by AppCheckDebugState.debugToken.collectAsStateWithLifecycle()
+    val dismissed by AppCheckDebugState.isDismissed.collectAsStateWithLifecycle()
+    val token = debugToken
+    if (token.isNullOrBlank() || dismissed) return
+
+    val theme = LocalKasamaTheme.current
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(token) { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassTile(dark = theme.dark, pressed = false, shape = GlassShapes.TileSmall)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("app_check_debug_token_card"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "App Check debug token",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = theme.textPrimary
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassChip(
+                    label = if (copied) "Copied" else "Copy",
+                    selected = copied,
+                    onClick = {
+                        clipboard.setText(AnnotatedString(token))
+                        copied = true
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                            contentDescription = "Copy debug token",
+                            modifier = Modifier.size(14.dp)
+                        )
+                    },
+                    modifier = Modifier.testTag("app_check_debug_copy_button")
+                )
+                IconButton(
+                    onClick = AppCheckDebugState::dismiss,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .testTag("app_check_debug_dismiss_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = "Dismiss debug token card",
+                        tint = theme.textSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+        Text(
+            text = token,
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            color = theme.textSecondary,
+            modifier = Modifier.testTag("app_check_debug_token_value")
+        )
     }
 }

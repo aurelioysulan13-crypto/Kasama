@@ -67,8 +67,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.data.local.NoteEntity
 import com.example.data.local.SubjectEntity
+import com.example.ui.components.AppCheckDebugTokenCard
 import com.example.ui.components.GlassButton
 import com.example.ui.components.GlassButtonStyle
 import com.example.ui.components.GlassCard
@@ -355,6 +357,9 @@ private fun NotesReviewSection(
                     .weight(1f)
                     .testTag("notes_review_exam_mode_tile")
             )
+        }
+        if (BuildConfig.DEBUG) {
+            AppCheckDebugTokenCard()
         }
     }
 }

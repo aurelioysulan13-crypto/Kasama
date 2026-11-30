@@ -2,11 +2,14 @@ package com.example.ai
 
 import android.util.Log
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.appcheck.FirebaseAppCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -66,12 +69,16 @@ class ReviewAiGenerator {
         )
     )
 
+    private val firebaseApp: FirebaseApp by lazy {
+        FirebaseApp.getInstance()
+    }
+
     private val model by lazy {
         val config = generationConfig {
             responseMimeType = "application/json"
             responseSchema = studyMaterialSchema
         }
-        Firebase.ai.generativeModel(
+        Firebase.ai(app = firebaseApp).generativeModel(
             modelName = "gemini-3.8-flash",
             generationConfig = config
         )
@@ -100,6 +107,7 @@ class ReviewAiGenerator {
 
         return try {
             val response = withTimeout(60_000L) {
+                FirebaseAppCheck.getInstance(firebaseApp).getAppCheckToken(false).await()
                 model.generateContent(prompt)
             }
             val rawJson = response.text
@@ -113,7 +121,18 @@ class ReviewAiGenerator {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI study generation failed", e)
-            Result.failure(Exception(e.localizedMessage ?: "Failed to generate study material.", e))
+            val realMessage = buildString {
+                val primary = e.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: e.message?.takeIf { it.isNotBlank() }
+                    ?: e::class.java.simpleName
+                append(primary)
+                val causeMsg = e.cause?.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: e.cause?.message?.takeIf { it.isNotBlank() }
+                if (!causeMsg.isNullOrBlank() && !primary.contains(causeMsg)) {
+                    append(" (").append(causeMsg).append(")")
+                }
+            }
+            Result.failure(Exception(realMessage, e))
         }
     }
 }
