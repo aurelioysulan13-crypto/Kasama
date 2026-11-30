@@ -1,5 +1,7 @@
 
 name: Build Debug APK
+      - name: Print APK signing SHA-1
+        run: keytool -list -v -keystore "${GITHUB_WORKSPACE}/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep SHA1
 
 on:
   workflow_dispatch:
