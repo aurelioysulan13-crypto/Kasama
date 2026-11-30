@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Kasama</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_notes">Notes</string>
+    <string name="tab_more">More</string>
+    <string name="coming_next_stage">Coming in the next stage</string>
+    <string name="design_preview_header">Design preview</string>
+    <string name="preview_card_title">GlassCard</string>
+    <string name="preview_card_body">G2 16 dp curvature with soft press glow and frosted rim.</string>
+    <string name="preview_button_primary">Primary</string>
+    <string name="preview_button_secondary">Secondary</string>
+    <string name="preview_textfield_placeholder">Type to test GlassTextField</string>
+    <string name="preview_switch_label">GlassSwitch</string>
+    <string name="preview_open_sheet">Open GlassSheet</string>
+    <string name="preview_open_dialog">Open GlassDialog</string>
+    <string name="preview_sheet_title">GlassSheet</string>
+    <string name="preview_sheet_body">26 dp G2 top corners with 0 dp bottom corners. Underlying screen zooms out 5% and blurs 12 dp.</string>
+    <string name="preview_sheet_done">Done</string>
+    <string name="preview_dialog_title">GlassDialog</string>
+    <string name="preview_dialog_body">Rises from the bottom edge with OpenEase and sinks back with CloseEase.</string>
+    <string name="preview_dialog_close">Close</string>
+</resources>

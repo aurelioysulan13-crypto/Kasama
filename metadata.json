@@ -1,0 +1,6 @@
+{
+  "name": "Kasama",
+  "description": "A student sidekick for tracking class schedules, school work, exams, and review notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
