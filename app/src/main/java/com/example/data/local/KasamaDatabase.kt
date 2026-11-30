@@ -43,7 +43,7 @@ interface KasamaMetaDao {
         StudyCardEntity::class,
         ReviewSessionEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class KasamaDatabase : RoomDatabase() {
@@ -56,6 +56,21 @@ abstract class KasamaDatabase : RoomDatabase() {
     abstract fun examDao(): ExamDao
     abstract fun noteDao(): NoteDao
     abstract fun reviewDao(): ReviewDao
+
+    @androidx.room.Transaction
+    open suspend fun clearAllUserData(userId: String) {
+        if (userId.isBlank()) return
+        reviewDao().clearAllCardsForUser(userId)
+        reviewDao().clearAllSessionsForUser(userId)
+        noteDao().clearAllLinksForUser(userId)
+        noteDao().clearAllForUser(userId)
+        examDao().clearAllForUser(userId)
+        studySessionDao().clearAllForUser(userId)
+        taskDao().clearAllForUser(userId)
+        classSessionDao().clearAllForUser(userId)
+        subjectDao().clearAllForUser(userId)
+        holidayDao().clearAllForUser(userId)
+    }
 
     companion object {
         @Volatile
@@ -295,6 +310,7 @@ abstract class KasamaDatabase : RoomDatabase() {
                         MIGRATION_7_8,
                         MIGRATION_8_9
                     )
+                    .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
             }

@@ -9,7 +9,11 @@ import com.example.data.local.HolidayEntity
 import com.example.data.local.KasamaDatabase
 import com.example.data.local.ReminderPreferences
 import com.example.data.local.ReminderPreferencesRepository
+import com.example.data.repository.SyncRepository
+import com.example.data.repository.SyncRepository.Companion.toFirestoreMap
 import com.example.notifications.ReminderScheduler
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -20,8 +24,12 @@ import java.time.format.DateTimeFormatter
 class RemindersViewModel(
     private val appContext: Context,
     private val preferencesRepository: ReminderPreferencesRepository,
-    private val holidayDao: HolidayDao
+    private val holidayDao: HolidayDao,
+    private val syncRepository: SyncRepository = SyncRepository.getInstance(appContext),
+    private val userIdProvider: () -> String = { Firebase.auth.currentUser?.uid.orEmpty() }
 ) : ViewModel() {
+
+    private val currentUserId: String get() = userIdProvider()
 
     val preferences: StateFlow<ReminderPreferences> = preferencesRepository.preferences
         .stateIn(
@@ -30,7 +38,7 @@ class RemindersViewModel(
             initialValue = ReminderPreferences()
         )
 
-    val holidays: StateFlow<List<HolidayEntity>> = holidayDao.observeAllHolidays()
+    val holidays: StateFlow<List<HolidayEntity>> = holidayDao.observeAllHolidays(currentUserId)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -49,6 +57,10 @@ class RemindersViewModel(
             preferencesRepository.setLeadMinutes(minutes)
             ReminderScheduler.rescheduleAll(appContext)
         }
+    }
+
+    fun sendTestNotification() {
+        ReminderScheduler.showTestNotification(appContext, preferences.value.leadMinutes)
     }
 
     fun setDailySummaryEnabled(enabled: Boolean) {
@@ -82,20 +94,25 @@ class RemindersViewModel(
     fun addHoliday(date: LocalDate, name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
+        val uid = currentUserId
+        val dateIso = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
         viewModelScope.launch {
-            holidayDao.insertHoliday(
-                HolidayEntity(
-                    dateIso = date.format(DateTimeFormatter.ISO_LOCAL_DATE),
-                    name = trimmed
-                )
+            val entity = HolidayEntity(
+                userId = uid,
+                dateIso = dateIso,
+                name = trimmed
             )
+            val id = holidayDao.insertHoliday(entity)
+            syncRepository.syncUpsert("holidays", id.toString(), entity.copy(id = id).toFirestoreMap())
             ReminderScheduler.rescheduleAll(appContext)
         }
     }
 
     fun deleteHoliday(holidayId: Long) {
+        val uid = currentUserId
         viewModelScope.launch {
-            holidayDao.deleteHolidayById(holidayId)
+            holidayDao.deleteHolidayById(holidayId, uid)
+            syncRepository.syncDelete("holidays", holidayId.toString())
             ReminderScheduler.rescheduleAll(appContext)
         }
     }
@@ -127,13 +144,6 @@ class RemindersViewModel(
         }
     }
 
-    fun sendTestNotification() {
-        ReminderScheduler.showTestNotification(
-            context = appContext,
-            leadMinutes = preferences.value.leadMinutes
-        )
-    }
-
     companion object {
         fun factory(context: Context): ViewModelProvider.Factory {
             val appContext = context.applicationContext
@@ -144,7 +154,8 @@ class RemindersViewModel(
                     return RemindersViewModel(
                         appContext = appContext,
                         preferencesRepository = ReminderPreferencesRepository(appContext),
-                        holidayDao = db.holidayDao()
+                        holidayDao = db.holidayDao(),
+                        syncRepository = SyncRepository.getInstance(appContext)
                     ) as T
                 }
             }

@@ -159,11 +159,16 @@ class NotesViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val db = KasamaDatabase.getInstance(appContext)
+                    val syncRepo = com.example.data.repository.SyncRepository.getInstance(appContext)
                     return NotesViewModel(
-                        noteRepository = NoteRepository(db.noteDao()),
+                        noteRepository = NoteRepository(
+                            noteDao = db.noteDao(),
+                            syncRepository = syncRepo
+                        ),
                         scheduleRepository = ScheduleRepository(
                             subjectDao = db.subjectDao(),
-                            classSessionDao = db.classSessionDao()
+                            classSessionDao = db.classSessionDao(),
+                            syncRepository = syncRepo
                         )
                     ) as T
                 }

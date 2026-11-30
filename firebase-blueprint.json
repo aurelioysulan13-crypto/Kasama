@@ -62,6 +62,9 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "Private user profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/{collection}/{id}": {
+      "description": "User-scoped data collections: subjects, class_sessions, tasks, holidays, study_sessions, exams, notes, exam_note_links, study_cards, review_sessions."
     }
   }
 }

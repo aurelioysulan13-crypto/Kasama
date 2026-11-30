@@ -206,3 +206,51 @@ test("Owner cannot read, list, create, update, or delete another user's profile"
   );
   await assertFails(aliceDb.collection("users").doc(BOB_UID).delete());
 });
+
+test("User can read/write their own subcollections; others and unauth are denied", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("subjects").doc("1").set({
+      id: 1,
+      userId: ALICE_UID,
+      name: "Mathematics"
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("subjects").doc("1").get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("subjects").get()
+  );
+
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("subjects").doc("1").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("subjects").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("subjects").doc("2").set({
+      id: 2,
+      userId: BOB_UID,
+      name: "Physics"
+    })
+  );
+
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("subjects").doc("1").get()
+  );
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("subjects").get()
+  );
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("subjects").doc("3").set({
+      id: 3,
+      userId: "unauth",
+      name: "Chemistry"
+    })
+  );
+});

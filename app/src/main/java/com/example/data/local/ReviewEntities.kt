@@ -54,6 +54,7 @@ object WrongOptionsCodec {
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["noteId"]),
         Index(value = ["subjectId"]),
         Index(value = ["strength"])
@@ -61,6 +62,7 @@ object WrongOptionsCodec {
 )
 data class StudyCardEntity(
     @PrimaryKey val cardKey: String,
+    val userId: String = "",
     val noteId: Long? = null,
     val subjectId: Long? = null,
     val question: String,
@@ -84,6 +86,7 @@ data class StudyCardEntity(
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["dateIso"]),
         Index(value = ["examId"]),
         Index(value = ["completedAtMillis"])
@@ -91,6 +94,7 @@ data class StudyCardEntity(
 )
 data class ReviewSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: String = "",
     val dateIso: String,
     val completedAtMillis: Long = System.currentTimeMillis(),
     val setTitle: String,

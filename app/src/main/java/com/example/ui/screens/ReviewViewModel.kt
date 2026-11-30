@@ -643,13 +643,25 @@ class ReviewViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val db = KasamaDatabase.getInstance(appContext)
+                    val syncRepo = com.example.data.repository.SyncRepository.getInstance(appContext)
                     return ReviewViewModel(
-                        noteRepository = NoteRepository(db.noteDao()),
-                        examRepository = ExamRepository(db.examDao()),
-                        reviewRepository = ReviewRepository(db.reviewDao(), db.examDao()),
+                        noteRepository = NoteRepository(
+                            noteDao = db.noteDao(),
+                            syncRepository = syncRepo
+                        ),
+                        examRepository = ExamRepository(
+                            examDao = db.examDao(),
+                            syncRepository = syncRepo
+                        ),
+                        reviewRepository = ReviewRepository(
+                            reviewDao = db.reviewDao(),
+                            examDao = db.examDao(),
+                            syncRepository = syncRepo
+                        ),
                         scheduleRepository = ScheduleRepository(
                             subjectDao = db.subjectDao(),
-                            classSessionDao = db.classSessionDao()
+                            classSessionDao = db.classSessionDao(),
+                            syncRepository = syncRepo
                         ),
                         isAiSupported = isFirebaseAiAvailable(appContext)
                     ) as T

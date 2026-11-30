@@ -32,12 +32,14 @@ enum class PomodoroPhase(val storageKey: String, val label: String) {
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["taskId"]),
         Index(value = ["completedAtMillis"])
     ]
 )
 data class StudySessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: String = "",
     val taskId: Long? = null,
     val taskTitleSnapshot: String = "",
     val phase: String = PomodoroPhase.FOCUS.storageKey,
@@ -53,11 +55,11 @@ data class TaskFocusSummary(
 
 @Dao
 interface StudySessionDao {
-    @Query("SELECT * FROM study_sessions ORDER BY completedAtMillis DESC")
-    fun observeAllSessions(): Flow<List<StudySessionEntity>>
+    @Query("SELECT * FROM study_sessions WHERE userId = :userId ORDER BY completedAtMillis DESC")
+    fun observeAllSessions(userId: String): Flow<List<StudySessionEntity>>
 
-    @Query("SELECT * FROM study_sessions WHERE completedAtMillis >= :sinceMillis ORDER BY completedAtMillis DESC")
-    fun observeSessionsSince(sinceMillis: Long): Flow<List<StudySessionEntity>>
+    @Query("SELECT * FROM study_sessions WHERE userId = :userId AND completedAtMillis >= :sinceMillis ORDER BY completedAtMillis DESC")
+    fun observeSessionsSince(userId: String, sinceMillis: Long): Flow<List<StudySessionEntity>>
 
     @Query(
         """
@@ -65,12 +67,18 @@ interface StudySessionDao {
                COUNT(*) AS completedCount,
                COALESCE(SUM(durationMinutes), 0) AS totalFocusMinutes
         FROM study_sessions
-        WHERE taskId IS NOT NULL AND phase = 'FOCUS'
+        WHERE userId = :userId AND taskId IS NOT NULL AND phase = 'FOCUS'
         GROUP BY taskId
         """
     )
-    fun observeTaskFocusSummaries(): Flow<List<TaskFocusSummary>>
+    fun observeTaskFocusSummaries(userId: String): Flow<List<TaskFocusSummary>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: StudySessionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSessions(sessions: List<StudySessionEntity>): List<Long>
+
+    @Query("DELETE FROM study_sessions WHERE userId = :userId")
+    suspend fun clearAllForUser(userId: String)
 }

@@ -67,6 +67,10 @@ service cloud.firestore {
                        );
 
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /{collection}/{document=**} {
+        allow read, write: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      }
     }
   }
 }

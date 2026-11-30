@@ -7,9 +7,15 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
-@Entity(tableName = "subjects")
+@Entity(
+    tableName = "subjects",
+    indices = [
+        Index(value = ["userId"])
+    ]
+)
 data class SubjectEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: String = "",
     val name: String,
     val teacher: String = "",
     val room: String = "",
@@ -28,12 +34,14 @@ data class SubjectEntity(
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["subjectId"]),
         Index(value = ["weekday"])
     ]
 )
 data class ClassSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: String = "",
     val subjectId: Long,
     val weekday: Int, // 1 = Monday .. 7 = Sunday
     val startMinutes: Int,

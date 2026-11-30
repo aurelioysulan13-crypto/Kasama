@@ -97,6 +97,7 @@ object TaskChecklistCodec {
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["isCompleted"]),
         Index(value = ["deadline"]),
         Index(value = ["subjectId"]),
@@ -105,6 +106,7 @@ object TaskChecklistCodec {
 )
 data class Task(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: String = "",
     val title: String,
     val subjectId: Long? = null,
     val type: String = TaskType.ASSIGNMENT.storageKey,

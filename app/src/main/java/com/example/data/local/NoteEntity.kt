@@ -39,6 +39,7 @@ object NoteTagsCodec {
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["subjectId"]),
         Index(value = ["pinned"]),
         Index(value = ["updatedAt"])
@@ -46,6 +47,7 @@ object NoteTagsCodec {
 )
 data class NoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: String = "",
     val title: String = "",
     val subjectId: Long? = null,
     val content: String = "",
@@ -84,11 +86,13 @@ data class NoteWithSubject(
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["examId"]),
         Index(value = ["noteId"])
     ]
 )
 data class ExamNoteCrossRef(
+    val userId: String = "",
     val examId: Long,
     val noteId: Long
 )

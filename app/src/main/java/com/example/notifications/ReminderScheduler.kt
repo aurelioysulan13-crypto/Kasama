@@ -14,6 +14,8 @@ import com.example.data.local.ReminderPreferencesRepository
 import com.example.data.local.TaskReminderTiming
 import com.example.data.local.TaskWithSubject
 import com.example.ui.screens.formatTimeMinutes
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,10 +80,13 @@ object ReminderScheduler {
 
             cancelAllTrackedAlarms(appContext, alarmManager)
 
+            val uid = com.google.firebase.Firebase.auth.currentUser?.uid.orEmpty()
+            if (uid.isEmpty()) return@withLock
+
             val prefs = ReminderPreferencesRepository(appContext).getPreferencesSync()
             val db = KasamaDatabase.getInstance(appContext)
-            val sessions = db.classSessionDao().getAllSessionsSync()
-            val holidays = db.holidayDao().getAllHolidaysSync()
+            val sessions = db.classSessionDao().getAllSessionsSync(uid)
+            val holidays = db.holidayDao().getAllHolidaysSync(uid)
 
             val holidayDates: Set<LocalDate> = if (prefs.skipHolidays) {
                 holidays.mapNotNull { holiday ->
@@ -156,7 +161,7 @@ object ReminderScheduler {
             }
 
             // Task reminders
-            val tasksWithReminders = db.taskDao().getTasksWithRemindersSync()
+            val tasksWithReminders = db.taskDao().getTasksWithRemindersSync(uid)
             tasksWithReminders.forEach { task ->
                 val triggerAt = findTaskReminderTrigger(
                     now = now,
@@ -187,7 +192,7 @@ object ReminderScheduler {
 
             // Exam reminders (3 days before, 1 day before at 8:00 PM "Review time", morning of exam at 7:00 AM)
             if (prefs.examThreeDaysBeforeEnabled || prefs.examOneDayBeforeEnabled || prefs.examMorningOfEnabled) {
-                val upcomingExams = db.examDao().getAllUpcomingExamsSync()
+                val upcomingExams = db.examDao().getAllUpcomingExamsSync(uid)
                 upcomingExams.forEach { item ->
                     val triggers = findExamReminderTriggers(
                         now = now,

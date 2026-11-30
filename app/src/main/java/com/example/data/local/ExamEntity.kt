@@ -65,6 +65,7 @@ object ExamCoverageCodec {
         )
     ],
     indices = [
+        Index(value = ["userId"]),
         Index(value = ["subjectId"]),
         Index(value = ["dateIso"]),
         Index(value = ["status"])
@@ -72,6 +73,7 @@ object ExamCoverageCodec {
 )
 data class ExamEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val userId: String = "",
     val title: String,
     val subjectId: Long? = null,
     val dateIso: String, // YYYY-MM-DD

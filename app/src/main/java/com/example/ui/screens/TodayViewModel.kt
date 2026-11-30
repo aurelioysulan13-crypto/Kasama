@@ -526,28 +526,33 @@ class TodayViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val db = KasamaDatabase.getInstance(appContext)
+                    val syncRepo = com.example.data.repository.SyncRepository.getInstance(appContext)
                     val repo = ScheduleRepository(
                         subjectDao = db.subjectDao(),
                         classSessionDao = db.classSessionDao(),
+                        syncRepository = syncRepo,
                         onScheduleMutated = {
                             ReminderScheduler.rescheduleAllAsync(appContext)
                         }
                     )
                     val taskRepo = TaskRepository(
                         taskDao = db.taskDao(),
+                        syncRepository = syncRepo,
                         onTasksMutated = {
                             ReminderScheduler.rescheduleAllAsync(appContext)
                         }
                     )
                     val examRepo = ExamRepository(
                         examDao = db.examDao(),
+                        syncRepository = syncRepo,
                         onExamsMutated = {
                             ReminderScheduler.rescheduleAllAsync(appContext)
                         }
                     )
                     val reviewRepo = ReviewRepository(
                         reviewDao = db.reviewDao(),
-                        examDao = db.examDao()
+                        examDao = db.examDao(),
+                        syncRepository = syncRepo
                     )
                     val profileRepo = ProfilePreferencesRepository(appContext)
                     return TodayViewModel(repo, taskRepo, examRepo, reviewRepo, profileRepo) as T

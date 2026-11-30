@@ -487,16 +487,22 @@ class StudyTimerViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val db = KasamaDatabase.getInstance(appContext)
+                    val syncRepo = com.example.data.repository.SyncRepository.getInstance(appContext)
                     return StudyTimerViewModel(
                         taskRepository = TaskRepository(
                             taskDao = db.taskDao(),
+                            syncRepository = syncRepo,
                             onTasksMutated = { ReminderScheduler.rescheduleAllAsync(appContext) }
                         ),
-                        studyTimerRepository = StudyTimerRepository(db.studySessionDao()),
+                        studyTimerRepository = StudyTimerRepository(
+                            studySessionDao = db.studySessionDao(),
+                            syncRepository = syncRepo
+                        ),
                         preferencesRepository = PomodoroPreferencesRepository(appContext),
                         subjectsFlow = ScheduleRepository(
                             subjectDao = db.subjectDao(),
-                            classSessionDao = db.classSessionDao()
+                            classSessionDao = db.classSessionDao(),
+                            syncRepository = syncRepo
                         ).allSubjects,
                         onTimerCompletedNotify = { phase, taskTitle ->
                             val title = when (phase) {

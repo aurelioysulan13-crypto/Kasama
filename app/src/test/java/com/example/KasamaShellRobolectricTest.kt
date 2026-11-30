@@ -8,14 +8,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
-import com.example.data.local.ReminderPreferencesRepository
+import com.google.firebase.FirebaseApp
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
-import org.junit.rules.TestRule
 import org.junit.runner.RunWith
-import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -23,22 +26,40 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class KasamaShellRobolectricTest {
 
-    private val preparePreferencesRule = TestRule { base, _ ->
-        object : Statement() {
-            override fun evaluate() {
-                val context = ApplicationProvider.getApplicationContext<Context>()
-                runBlocking {
-                    ReminderPreferencesRepository(context).markPermissionPromptShown()
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        runCatching { FirebaseApp.initializeApp(context) }
+        runBlocking {
+            val auth = Firebase.auth
+            try {
+                auth.signInAnonymously().await()
+            } catch (_: Exception) {}
+            val user = auth.currentUser
+            if (user != null) {
+                val databaseId = context.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                runCatching {
+                    db.collection("users").document(user.uid).set(
+                        mapOf(
+                            "userId" to user.uid,
+                            "email" to "test@kasama.edu",
+                            "displayName" to "Test Student",
+                            "role" to "student",
+                            "school" to "Test University",
+                            "schoolSetupSkipped" to false,
+                            "onboardingCompleted" to true,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
                 }
-                base.evaluate()
             }
         }
     }
-
-    private val composeTestRule = createAndroidComposeRule<MainActivity>()
-
-    @get:Rule
-    val ruleChain: RuleChain = RuleChain.outerRule(preparePreferencesRule).around(composeTestRule)
 
     @Test
     fun tabsNavigateAndMoreShowsDesignPreview() {
