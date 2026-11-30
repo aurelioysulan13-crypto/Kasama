@@ -18,7 +18,7 @@ import com.example.ai.configureAppCheck
 import com.example.data.local.AppPreferences
 import com.example.data.local.AppPreferencesRepository
 import com.example.data.local.ThemeMode
-import com.example.navigation.KasamaAppShell
+import com.example.navigation.KasamaRoot
 import com.example.notifications.NotificationChannels
 import com.example.notifications.ReminderScheduler
 import com.example.ui.theme.KasamaTheme
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 accent = prefs.accent
             ) {
-                KasamaAppShell(
+                KasamaRoot(
                     openTodaySignal = openTodaySignalState,
                     openTasksSignal = openTasksSignalState,
                     openExamsSignal = openExamsSignalState,

@@ -79,7 +79,10 @@ fun KasamaAppShell(
     openTodaySignal: Int = 0,
     openTasksSignal: Int = 0,
     openExamsSignal: Int = 0,
-    openStudyTimerSignal: Int = 0
+    openStudyTimerSignal: Int = 0,
+    accountEmail: String? = null,
+    accountSchool: String? = null,
+    onSignOut: (() -> Unit)? = null
 ) {
     val theme = LocalKasamaTheme.current
     val context = LocalContext.current
@@ -397,7 +400,10 @@ fun KasamaAppShell(
                                     navController.navigate(RemindersRoute) {
                                         launchSingleTop = true
                                     }
-                                }
+                                },
+                                accountEmail = accountEmail,
+                                accountSchool = accountSchool,
+                                onSignOut = onSignOut
                             )
                         }
                         composable<RemindersRoute> {

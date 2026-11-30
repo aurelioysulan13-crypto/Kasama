@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -57,7 +59,10 @@ import com.example.ui.theme.glassRim
 fun MoreScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    onOpenReminders: () -> Unit = {}
+    onOpenReminders: () -> Unit = {},
+    accountEmail: String? = null,
+    accountSchool: String? = null,
+    onSignOut: (() -> Unit)? = null
 ) {
     val theme = LocalKasamaTheme.current
     var textInput by remember { mutableStateOf("") }
@@ -129,6 +134,74 @@ fun MoreScreen(
                         tint = theme.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+            }
+        }
+
+        if (onSignOut != null) {
+            item(key = "more_account_item") {
+                GlassCard(
+                    modifier = Modifier
+                        .animateItem()
+                        .testTag("more_account_card")
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .glassDisc(dark = theme.dark),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Person,
+                                    contentDescription = null,
+                                    tint = theme.accentColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            androidx.compose.foundation.layout.Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = accountEmail?.takeIf { it.isNotBlank() } ?: "Signed-in account",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = theme.textPrimary
+                                )
+                                Text(
+                                    text = accountSchool?.takeIf { it.isNotBlank() } ?: "Student",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = theme.textSecondary
+                                )
+                            }
+                            GlassChip(
+                                label = "Student",
+                                selected = true,
+                                onClick = {}
+                            )
+                        }
+                        GlassButton(
+                            onClick = onSignOut,
+                            style = GlassButtonStyle.Secondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("student_sign_out_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.Logout,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text("Sign out")
+                        }
+                    }
                 }
             }
         }

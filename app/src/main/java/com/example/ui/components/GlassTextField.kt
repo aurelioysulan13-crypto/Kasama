@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.GlassShapes
 import com.example.ui.theme.KasamaMotion
@@ -42,6 +43,7 @@ fun GlassTextField(
     accessibilityLabel: String = placeholder.ifEmpty { "Text field" },
     singleLine: Boolean = true,
     enabled: Boolean = true,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     leadingIcon: (@Composable () -> Unit)? = null,
@@ -69,6 +71,7 @@ fun GlassTextField(
             .border(1.dp, focusBorderColor, shape),
         enabled = enabled,
         singleLine = singleLine,
+        visualTransformation = visualTransformation,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = theme.textPrimary),
         cursorBrush = SolidColor(theme.accentColor),
         interactionSource = interactionSource,

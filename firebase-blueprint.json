@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile storing onboarding role (student or teacher) and school selection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address from Firebase Auth (optional)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name (optional)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher"],
+          "description": "Selected role during onboarding."
+        },
+        "school": {
+          "type": "string",
+          "description": "Chosen school name, or empty string if skipped."
+        },
+        "schoolSetupSkipped": {
+          "type": "boolean",
+          "description": "True if the user selected Set up later on the school screen."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "True once role and school onboarding steps are completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "role",
+        "school",
+        "schoolSetupSkipped",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile document keyed by Firebase Auth UID."
+    }
+  }
+}
