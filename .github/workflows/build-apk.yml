@@ -1,7 +1,5 @@
 
 name: Build Debug APK
-      - name: Print APK signing SHA-1
-        run: keytool -list -v -keystore "${GITHUB_WORKSPACE}/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep SHA1
 
 on:
   workflow_dispatch:
@@ -75,6 +73,9 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Print APK signing SHA-1
+        run: keytool -list -v -keystore "${GITHUB_WORKSPACE}/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep SHA1
 
       - name: Find and verify APK
         run: |

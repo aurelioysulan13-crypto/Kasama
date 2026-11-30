@@ -211,8 +211,30 @@ class AuthViewModel(
                     credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
                 ) {
                     val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                    _formState.update { it.copy(isAuthSubmitting = false, authErrorMessage = null) }
+                    if (token.isBlank()) {
+                        _formState.update {
+                            it.copy(
+                                isAuthSubmitting = false,
+                                authErrorMessage = "Google Sign-In did not return an ID token."
+                            )
+                        }
+                    } else {
+                        val authResult = auth.signInWithCredential(
+                            GoogleAuthProvider.getCredential(token, null)
+                        ).await()
+                        if (authResult.user == null) {
+                            _formState.update {
+                                it.copy(
+                                    isAuthSubmitting = false,
+                                    authErrorMessage = "Firebase sign-in did not return a user account."
+                                )
+                            }
+                        } else {
+                            _formState.update {
+                                it.copy(isAuthSubmitting = false, authErrorMessage = null)
+                            }
+                        }
+                    }
                 } else {
                     _formState.update {
                         it.copy(
@@ -223,7 +245,17 @@ class AuthViewModel(
                 }
             } catch (e: GetCredentialCancellationException) {
                 Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-                _formState.update { it.copy(isAuthSubmitting = false) }
+                val detail = e.localizedMessage?.takeIf { it.isNotBlank() }
+                _formState.update {
+                    it.copy(
+                        isAuthSubmitting = false,
+                        authErrorMessage = if (detail != null) {
+                            "Google Sign-In cancelled: $detail"
+                        } else {
+                            "Google Sign-In was cancelled. Please try again."
+                        }
+                    )
+                }
             } catch (e: NoCredentialException) {
                 Log.w(TAG, "No Google credentials available: ${e.message}", e)
                 _formState.update {
@@ -234,10 +266,11 @@ class AuthViewModel(
                 }
             } catch (e: GetCredentialException) {
                 Log.e(TAG, "Credential Manager error during Google Sign-In", e)
+                val detail = e.localizedMessage?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
                 _formState.update {
                     it.copy(
                         isAuthSubmitting = false,
-                        authErrorMessage = e.localizedMessage ?: "Google Sign-In failed."
+                        authErrorMessage = "Google Sign-In failed ($detail)."
                     )
                 }
             } catch (e: CancellationException) {
